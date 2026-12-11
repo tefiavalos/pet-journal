@@ -1,81 +1,68 @@
 @startuml Arquitectura_PetJournal
 !theme plain
-skinparam componentStyle rectangle
-skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam nodesep 30
+skinparam ranksep 60
+title Arquitectura por capas de Pet Journal
 
-package "Presentación — React + React Router (Vercel)" as PRES {
-  [UI Usuarios (registro e inicio de sesión)] as ui_usu
-  [UI Mascotas (perfil y vincular con código)] as ui_mas
-  [UI Hoy (tareas del día y avisos)] as ui_hoy
-  [UI Actividades y Tareas de la mascota] as ui_act
-  [UI Historial (veterinario, pesos y notas)] as ui_his
-  [UI Turnos] as ui_tur
+package "Presentación — React + React Router (Vercel)" {
+  [UI Usuarios\n(registro e inicio de sesión)] as ui_usu
+  [UI Mascotas\n(perfil y vincular con código)] as ui_mas
+  [UI Hoy, Actividades\ny Tareas] as ui_tar
+  [UI Historial\n(veterinario, pesos y notas)] as ui_his
+  [UI Turnos y Avisos] as ui_tur
 }
 
-package "Aplicación — Express: rutas y controladores (Render)" as APP {
-  [Middlewares (autenticación JWT, validaciones y manejo de errores)] as mw
-  [Servicio de Autenticación /auth] as s_aut
-  [Servicio de Mascotas /mascotas] as s_mas
-  [Servicio de Actividades /actividades] as s_act
-  [Servicio de Tareas /tareas] as s_tar
-  [Servicio de Historial /historial] as s_his
-  [Servicio de Registros /registros] as s_reg
-  [Servicio de Eventos Veterinarios /eventos-veterinarios] as s_ev
-  [Servicio de Eventos Futuros y Avisos /eventos-futuros, /avisos] as s_ef
+package "Aplicación — Express: rutas y controladores (Render)" {
+  [Middlewares\n(token JWT, validaciones\ny errores)] as mw
+  [Servicio de Autenticación\n/auth] as s_aut
+  [Servicio de Mascotas\n/mascotas] as s_mas
+  [Servicio de Actividades y Tareas\n/actividades, /tareas] as s_tar
+  [Servicio de Historial\n/historial, /registros,\n/eventos-veterinarios] as s_his
+  [Servicio de Eventos Futuros\n/eventos-futuros, /avisos] as s_tur
 }
 
-package "Dominio — servicios con las reglas de negocio (Node.js)" as DOM {
+package "Dominio — servicios con las reglas de negocio (Node.js)" {
   [Gestión de Usuarios] as g_usu
-  [Gestión de Actividades Recurrentes] as g_act
-  [Gestión de Tareas Diarias] as g_tar
-  [Armado del Historial] as g_his
-  [Gestión de Registros Cotidianos] as g_reg
-  [Gestión de Eventos Veterinarios] as g_ev
-  [Gestión de Eventos Futuros y Avisos] as g_ef
-  [Gestión de Mascotas y Responsables (control de acceso)] as g_mas
+  [Gestión de Mascotas\ny Responsables\n(control de acceso)] as g_mas
+  [Gestión de Actividades\ny Tareas Diarias] as g_tar
+  [Gestión de Historial,\nRegistros y Eventos\nVeterinarios] as g_his
+  [Gestión de Eventos\nFuturos y Avisos] as g_tur
 }
 
-package "Infraestructura" as INF {
-  database "MongoDB Atlas (modelos Mongoose, 7 colecciones)" as mongo
+package "Infraestructura" {
   [JWT / bcrypt] as auth
+  database "MongoDB Atlas\n(Mongoose, 7 colecciones)" as mongo
 }
 
-ui_usu --> s_aut
-ui_mas --> s_mas
-ui_hoy --> s_tar
-ui_hoy --> s_ef
-ui_act --> s_act
-ui_act --> s_tar
-ui_his --> s_his
-ui_his --> s_reg
-ui_his --> s_ev
-ui_tur --> s_ef
-s_aut --> g_usu
-s_mas --> g_mas
-s_act --> g_act
-s_tar --> g_tar
-s_his --> g_his
-s_reg --> g_reg
-s_ev --> g_ev
-s_ef --> g_ef
-g_tar --> g_act
-g_his --> g_tar
-g_his --> g_reg
-g_his --> g_ev
-g_ef --> g_ev
-g_act ..> g_mas : verifica acceso
-g_tar ..> g_mas
-g_his ..> g_mas
-g_reg ..> g_mas
-g_ev ..> g_mas
-g_ef ..> g_mas
-g_usu --> auth
-mw --> auth
+ui_usu -down-> s_aut
+ui_mas -down-> s_mas
+ui_tar -down-> s_tar
+ui_his -down-> s_his
+ui_tur -down-> s_tur
+ui_usu -[hidden]down-> mw
 
-note bottom of g_mas
-  Todos los módulos de dominio consultan a Gestión de Mascotas
-  y Responsables (verificarAcceso) antes de leer o modificar
-  datos de una mascota.
+s_aut -down-> g_usu
+s_mas -down-> g_mas
+s_tar -down-> g_tar
+s_his -down-> g_his
+s_tur -down-> g_tur
+
+g_tur -left-> g_his : al realizarse\ncrea el evento
+
+g_usu -down-> auth
+g_usu -down-> mongo
+g_mas -down-> mongo
+g_tar -down-> mongo
+g_his -down-> mongo
+g_tur -down-> mongo
+
+note bottom of mongo
+  Todos los módulos de dominio llaman a
+  Gestión de Mascotas y Responsables
+  (verificarAcceso) antes de leer o
+  modificar datos de una mascota.
 end note
 
 @enduml

@@ -1,18 +1,9 @@
 @startuml Clases_PetJournal
 !theme plain
+skinparam linetype ortho
 skinparam classAttributeIconSize 0
-
-class Usuario {
-  - nombre : String
-  - email : String
-  - password : String
-  - celular : String
-  --
-  {static} + registrar(nombre, email, password, celular) : { token, usuario }
-  {static} + login(email, password) : { token, usuario }
-  {static} + obtenerPorId(id) : Usuario
-  + compararPassword(password) : Boolean
-}
+skinparam nodesep 30
+skinparam ranksep 60
 
 class Mascota {
   - nombre : String
@@ -36,10 +27,31 @@ class Mascota {
   {static} - generarCodigoInvitacion(nombre) : String
 }
 
-class Responsable <<embebido>> {
-  - fechaAsociacion : Date
+class EventoFuturo {
+  - fecha : Date
+  - titulo : String
+  - tipoConsulta : String
+  - descripcion : String
+  - estado : String
   --
-  + Responsable(usuario)
+  {static} + listarPorMascota(mascotaId, usuarioId, estado) : EventoFuturo[]
+  {static} + crear(mascotaId, datos, usuarioId) : EventoFuturo
+  {static} + obtenerAvisos(usuarioId) : EventoFuturo[]
+  + actualizar(datos, usuarioId) : EventoFuturo
+  + cancelar(usuarioId) : EventoFuturo
+  + marcarRealizado(fecha, descripcion, usuarioId) : EventoVeterinario
+  - verificarPendiente() : void
+}
+
+class EventoVeterinario {
+  - fecha : Date
+  - titulo : String
+  - tipoConsulta : String
+  - descripcion : String
+  --
+  {static} + listarPorMascota(mascotaId, usuarioId) : EventoVeterinario[]
+  {static} + crear(mascotaId, datos, usuarioId) : EventoVeterinario
+  {static} + registrar(mascotaId, datos) : EventoVeterinario
 }
 
 class ActividadRecurrente {
@@ -79,31 +91,10 @@ class RegistroCotidiano {
   {static} + crear(mascotaId, datos, usuarioId) : RegistroCotidiano
 }
 
-class EventoVeterinario {
-  - fecha : Date
-  - titulo : String
-  - tipoConsulta : String
-  - descripcion : String
+class Responsable <<embebido>> {
+  - fechaAsociacion : Date
   --
-  {static} + listarPorMascota(mascotaId, usuarioId) : EventoVeterinario[]
-  {static} + crear(mascotaId, datos, usuarioId) : EventoVeterinario
-  {static} + registrar(mascotaId, datos) : EventoVeterinario
-}
-
-class EventoFuturo {
-  - fecha : Date
-  - titulo : String
-  - tipoConsulta : String
-  - descripcion : String
-  - estado : String
-  --
-  {static} + listarPorMascota(mascotaId, usuarioId, estado) : EventoFuturo[]
-  {static} + crear(mascotaId, datos, usuarioId) : EventoFuturo
-  {static} + obtenerAvisos(usuarioId) : EventoFuturo[]
-  + actualizar(datos, usuarioId) : EventoFuturo
-  + cancelar(usuarioId) : EventoFuturo
-  + marcarRealizado(fecha, descripcion, usuarioId) : EventoVeterinario
-  - verificarPendiente() : void
+  + Responsable(usuario)
 }
 
 class Historial <<servicio>> {
@@ -111,29 +102,46 @@ class Historial <<servicio>> {
   {static} - ordenarHistorial(entradas) : EntradaHistorial[]
 }
 
-Mascota "1" *-- "1..*" Responsable
-Responsable "0..*" --> "1" Usuario : es
-Mascota "1" -- "0..*" ActividadRecurrente : tiene
-Mascota "1" -- "0..*" TareaDiaria : tiene
-ActividadRecurrente "0..1" -- "0..*" TareaDiaria : genera
-TareaDiaria "0..*" --> "0..1" Usuario : realizadaPor
-Mascota "1" -- "0..*" RegistroCotidiano : tiene
-RegistroCotidiano "0..*" --> "0..1" Usuario : registradoPor
-Mascota "1" -- "0..*" EventoVeterinario : tiene
-Mascota "1" -- "0..*" EventoFuturo : tiene
-EventoFuturo "0..1" -- "0..1" EventoVeterinario : al realizarse genera
-Historial ..> TareaDiaria : «usa»
-Historial ..> EventoVeterinario : «usa»
-Historial ..> RegistroCotidiano : «usa»
+class Usuario {
+  - nombre : String
+  - email : String
+  - password : String
+  - celular : String
+  --
+  {static} + registrar(nombre, email, password, celular) : { token, usuario }
+  {static} + login(email, password) : { token, usuario }
+  {static} + obtenerPorId(id) : Usuario
+  + compararPassword(password) : Boolean
+}
 
-note as N1
+' fila del medio: todo lo que pertenece a la mascota
+Mascota "1" -down- "0..*" EventoFuturo : tiene
+Mascota "1" -down- "0..*" EventoVeterinario : tiene
+Mascota "1" -down- "0..*" ActividadRecurrente : tiene
+Mascota "1" -down- "0..*" TareaDiaria : tiene
+Mascota "1" -down- "0..*" RegistroCotidiano : tiene
+Mascota "1" *-down- "1..*" Responsable
+
+' relaciones dentro de la fila
+EventoFuturo "0..1" -right- "0..1" EventoVeterinario : al realizarse\ngenera
+ActividadRecurrente "0..1" -right- "0..*" TareaDiaria : genera
+
+' fila de abajo
+Historial .up.> EventoVeterinario : «usa»
+Historial .up.> TareaDiaria : «usa»
+Historial .up.> RegistroCotidiano : «usa»
+TareaDiaria "0..*" -down-> "0..1" Usuario : realizadaPor
+RegistroCotidiano "0..*" -down-> "0..1" Usuario : registradoPor
+Responsable "0..*" -down-> "1" Usuario : es
+
+note right of Mascota
   Los métodos subrayados son de clase (static).
-  No se muestran el _id ni las referencias a otras clases:
-  las representan las asociaciones.
-  Los métodos se implementan en los servicios de dominio
-  (backend/src/services) y los atributos en los modelos
-  de Mongoose (backend/src/models). Antes de cada operación,
-  los servicios llaman a Mascota.verificarAcceso().
+  No se muestran el _id ni las referencias a otras
+  clases: las representan las asociaciones.
+  Los métodos se implementan en los servicios de
+  dominio (backend/src/services). Antes de cada
+  operación, los servicios llaman a
+  Mascota.verificarAcceso().
 end note
 
 @enduml
