@@ -1,0 +1,102 @@
+@startuml 01_modelo_er_conceptual
+!theme plain
+skinparam linetype ortho
+title Modelo entidad-relación conceptual
+
+entity "USUARIO" as usuario {
+  * email : string <<PK>>
+  --
+  nombre : string
+  password : string
+  celular : string
+}
+
+entity "MASCOTA" as mascota {
+  * codigoInvitacion : string <<PK>>
+  --
+  nombre : string
+  tipo : string: perro | gato | otro
+  raza : string
+  fechaNacimiento : date
+  sexo : string: macho | hembra
+  peso : number
+  foto : string (URL)
+  condicionesMedicas : string
+}
+
+entity "RESPONSABLE" as responsable {
+  * email + codigoInvitacion <<PK>>
+  --
+  fechaAsociacion : date
+}
+
+entity "ACTIVIDAD_RECURRENTE" as actividad {
+  * id <<PK>>
+  --
+  tipo : string: ALIMENTACION | MEDICACION | PASEO
+  hora : string (HH:MM)
+  descripcion : string
+  desde : date
+  activa : boolean
+}
+
+entity "TAREA_DIARIA" as tarea {
+  * actividad + fecha <<PK>>
+  --
+  tipo : string: ALIMENTACION | MEDICACION | PASEO
+  hora : string (HH:MM)
+  descripcion : string
+  estado : string: PENDIENTE | HECHO
+  realizadaEn : date
+}
+
+entity "REGISTRO_COTIDIANO" as registro {
+  * id <<PK>>
+  --
+  tipo : string: PESO | NOTA
+  fecha : date
+  peso : number
+  texto : string
+}
+
+entity "EVENTO_VETERINARIO" as eventoVet {
+  * id <<PK>>
+  --
+  fecha : date
+  titulo : string
+  tipoConsulta : string: CONTROL | URGENCIA | ESPECIALISTA | VACUNA
+  descripcion : string
+}
+
+entity "EVENTO_FUTURO" as eventoFut {
+  * id <<PK>>
+  --
+  fecha : date
+  titulo : string
+  tipoConsulta : string: CONTROL | URGENCIA | ESPECIALISTA | VACUNA
+  descripcion : string
+  estado : string: PENDIENTE | REALIZADO | CANCELADO
+}
+
+mascota ||--|{ responsable : "tiene"
+usuario ||--o{ responsable : "es"
+mascota ||--o{ actividad : "tiene"
+mascota ||--o{ tarea : "tiene"
+actividad ||--o{ tarea : "genera"
+usuario |o--o{ tarea : "realiza"
+mascota ||--o{ registro : "tiene"
+usuario ||--o{ registro : "registra"
+mascota ||--o{ eventoVet : "tiene"
+mascota ||--o{ eventoFut : "tiene"
+eventoFut |o--o| eventoVet : "al realizarse genera"
+
+note as N1
+  Modelo conceptual: cada entidad se identifica por un dato
+  propio cuando lo tiene (email, código de invitación).
+  Las relaciones se muestran con las líneas, sin claves foráneas.
+  RESPONSABLE es la relación muchos a muchos entre USUARIO
+  y MASCOTA; una TAREA_DIARIA se identifica por su actividad
+  y la fecha (no puede haber dos el mismo día).
+end note
+
+@enduml

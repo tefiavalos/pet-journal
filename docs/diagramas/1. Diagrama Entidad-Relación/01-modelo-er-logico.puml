@@ -1,0 +1,114 @@
+@startuml 01_modelo_er_logico
+!theme plain
+skinparam linetype ortho
+title Modelo entidad-relación lógico (MongoDB)
+
+entity "USUARIO" as usuario {
+  * _id : ObjectId <<PK>>
+  --
+  email : string <<UK>>
+  nombre : string
+  password : string (hash)
+  celular : string
+}
+
+entity "MASCOTA" as mascota {
+  * _id : ObjectId <<PK>>
+  --
+  codigoInvitacion : string <<UK>>
+  nombre : string
+  tipo : string: perro | gato | otro
+  raza : string
+  fechaNacimiento : date
+  sexo : string: macho | hembra
+  peso : number
+  foto : string (URL)
+  condicionesMedicas : string
+  responsables : RESPONSABLE[1..*] <<embebido>>
+}
+
+entity "RESPONSABLE (embebido en MASCOTA)" as responsable {
+  * usuarioId : ObjectId <<FK>>
+  --
+  fechaAsociacion : date
+}
+
+entity "ACTIVIDAD_RECURRENTE" as actividad {
+  * _id : ObjectId <<PK>>
+  --
+  mascotaId : ObjectId <<FK>>
+  tipo : string: ALIMENTACION | MEDICACION | PASEO
+  hora : string (HH:MM)
+  descripcion : string
+  desde : date
+  activa : boolean
+}
+
+entity "TAREA_DIARIA" as tarea {
+  * _id : ObjectId <<PK>>
+  --
+  mascotaId : ObjectId <<FK>>
+  actividadId : ObjectId <<FK>>
+  tipo : string: ALIMENTACION | MEDICACION | PASEO
+  fecha : date
+  hora : string (HH:MM)
+  descripcion : string
+  estado : string: PENDIENTE | HECHO
+  realizadaPor : ObjectId <<FK>>
+  realizadaEn : date
+}
+
+entity "REGISTRO_COTIDIANO" as registro {
+  * _id : ObjectId <<PK>>
+  --
+  mascotaId : ObjectId <<FK>>
+  tipo : string: PESO | NOTA
+  fecha : date
+  peso : number
+  texto : string
+  registradoPor : ObjectId <<FK>>
+}
+
+entity "EVENTO_VETERINARIO" as eventoVet {
+  * _id : ObjectId <<PK>>
+  --
+  mascotaId : ObjectId <<FK>>
+  fecha : date
+  titulo : string
+  tipoConsulta : string: CONTROL | URGENCIA | ESPECIALISTA | VACUNA
+  descripcion : string
+  eventoFuturoId : ObjectId <<FK>>
+}
+
+entity "EVENTO_FUTURO" as eventoFut {
+  * _id : ObjectId <<PK>>
+  --
+  mascotaId : ObjectId <<FK>>
+  fecha : date
+  titulo : string
+  tipoConsulta : string: CONTROL | URGENCIA | ESPECIALISTA | VACUNA
+  descripcion : string
+  estado : string: PENDIENTE | REALIZADO | CANCELADO
+  eventoVeterinarioId : ObjectId <<FK>>
+}
+
+mascota ||--|{ responsable : "embebe"
+usuario ||--o{ responsable : "es"
+mascota ||--o{ actividad : "tiene"
+mascota ||--o{ tarea : "tiene"
+actividad |o--o{ tarea : "genera"
+usuario |o--o{ tarea : "realiza"
+mascota ||--o{ registro : "tiene"
+usuario |o--o{ registro : "registra"
+mascota ||--o{ eventoVet : "tiene"
+mascota ||--o{ eventoFut : "tiene"
+eventoFut |o--o| eventoVet : "al realizarse genera"
+
+note as N1
+  Modelo lógico en MongoDB: la PK es el _id que genera
+  MongoDB y las referencias (FK) guardan ese _id.
+  email y codigoInvitacion son claves candidatas (UK).
+  Todas las colecciones guardan createdAt y updatedAt.
+end note
+
+@enduml

@@ -3,73 +3,137 @@
 skinparam classAttributeIconSize 0
 
 class Usuario {
-  - id : String
   - nombre : String
   - email : String
   - password : String
   - celular : String
-  + registrar() : void
-  + autenticar() : boolean
+  --
+  {static} + registrar(nombre, email, password, celular) : { token, usuario }
+  {static} + login(email, password) : { token, usuario }
+  {static} + obtenerPorId(id) : Usuario
+  + compararPassword(password) : Boolean
 }
 
 class Mascota {
-  - id : String
   - nombre : String
   - tipo : String
   - raza : String
   - fechaNacimiento : Date
   - sexo : String
-  - peso : Float
+  - peso : Number
   - foto : String
   - condicionesMedicas : String
   - codigoInvitacion : String
-  + generarCodigoInvitacion() : String
-  + validarPermiso(usuarioId : String) : boolean
+  --
+  {static} + crear(datos, usuarioId) : Mascota
+  {static} + listarPorUsuario(usuarioId) : Mascota[]
+  {static} + obtenerDetalle(mascotaId, usuarioId) : Mascota
+  {static} + verificarAcceso(mascotaId, usuarioId) : Mascota
+  {static} + vincularPorCodigo(codigoInvitacion, usuarioId) : Mascota
+  + actualizar(datos, usuarioId) : Mascota
+  + eliminar(usuarioId) : void
+  - esResponsable(usuarioId) : Boolean
+  {static} - generarCodigoInvitacion(nombre) : String
 }
 
-class Responsable {
-  - usuarioId : String
-  - mascotaId : String
+class Responsable <<embebido>> {
   - fechaAsociacion : Date
+  --
+  + Responsable(usuario)
+}
+
+class ActividadRecurrente {
+  - tipo : String
+  - hora : String
+  - descripcion : String
+  - desde : Date
+  - activa : Boolean
+  --
+  {static} + listarPorMascota(mascotaId, usuarioId) : ActividadRecurrente[]
+  {static} + crear(mascotaId, datos, usuarioId) : ActividadRecurrente
+  + actualizar(datos, usuarioId) : ActividadRecurrente
+  + eliminar(usuarioId) : void
 }
 
 class TareaDiaria {
-  - id : String
-  - mascotaId : String
   - tipo : String
   - fecha : Date
   - hora : String
+  - descripcion : String
   - estado : String
-  + cambiarEstado(estado : String) : void
+  - realizadaEn : Date
+  --
+  {static} + generarTareasDelDia(mascotaIds, fecha) : void
+  {static} + listarDeMascota(mascotaId, usuarioId, fecha) : TareaDiaria[]
+  {static} + listarDelDia(usuarioId, fecha) : TareaDiaria[]
+  + cambiarEstado(estado, usuarioId) : TareaDiaria
+}
+
+class RegistroCotidiano {
+  - tipo : String
+  - fecha : Date
+  - peso : Number
+  - texto : String
+  --
+  {static} + listarPorMascota(mascotaId, usuarioId) : RegistroCotidiano[]
+  {static} + crear(mascotaId, datos, usuarioId) : RegistroCotidiano
 }
 
 class EventoVeterinario {
-  - id : String
-  - mascotaId : String
   - fecha : Date
   - titulo : String
   - tipoConsulta : String
   - descripcion : String
+  --
+  {static} + listarPorMascota(mascotaId, usuarioId) : EventoVeterinario[]
+  {static} + crear(mascotaId, datos, usuarioId) : EventoVeterinario
+  {static} + registrar(mascotaId, datos) : EventoVeterinario
 }
 
 class EventoFuturo {
-  - id : String
-  - mascotaId : String
   - fecha : Date
   - titulo : String
   - tipoConsulta : String
   - descripcion : String
   - estado : String
-  + reprogramar(fecha : Date) : void
-  + cancelar() : void
-  + marcarRealizado() : void
+  --
+  {static} + listarPorMascota(mascotaId, usuarioId, estado) : EventoFuturo[]
+  {static} + crear(mascotaId, datos, usuarioId) : EventoFuturo
+  {static} + obtenerAvisos(usuarioId) : EventoFuturo[]
+  + actualizar(datos, usuarioId) : EventoFuturo
+  + cancelar(usuarioId) : EventoFuturo
+  + marcarRealizado(fecha, descripcion, usuarioId) : EventoVeterinario
+  - verificarPendiente() : void
 }
 
-Usuario "1" --> "0..*" Responsable : administra
-Mascota "1" --> "0..*" Responsable : es administrada por
-Mascota "1" --> "0..*" TareaDiaria : tiene
-Mascota "1" --> "0..*" EventoVeterinario : tiene
-Mascota "1" --> "0..*" EventoFuturo : tiene
-EventoFuturo ..> EventoVeterinario : se convierte en
+class Historial <<servicio>> {
+  {static} + obtenerHistorial(mascotaId, usuarioId, filtros) : EntradaHistorial[]
+  {static} - ordenarHistorial(entradas) : EntradaHistorial[]
+}
+
+Mascota "1" *-- "1..*" Responsable
+Responsable "0..*" --> "1" Usuario : es
+Mascota "1" -- "0..*" ActividadRecurrente : tiene
+Mascota "1" -- "0..*" TareaDiaria : tiene
+ActividadRecurrente "0..1" -- "0..*" TareaDiaria : genera
+TareaDiaria "0..*" --> "0..1" Usuario : realizadaPor
+Mascota "1" -- "0..*" RegistroCotidiano : tiene
+RegistroCotidiano "0..*" --> "0..1" Usuario : registradoPor
+Mascota "1" -- "0..*" EventoVeterinario : tiene
+Mascota "1" -- "0..*" EventoFuturo : tiene
+EventoFuturo "0..1" -- "0..1" EventoVeterinario : al realizarse genera
+Historial ..> TareaDiaria : «usa»
+Historial ..> EventoVeterinario : «usa»
+Historial ..> RegistroCotidiano : «usa»
+
+note as N1
+  Los métodos subrayados son de clase (static).
+  No se muestran el _id ni las referencias a otras clases:
+  las representan las asociaciones.
+  Los métodos se implementan en los servicios de dominio
+  (backend/src/services) y los atributos en los modelos
+  de Mongoose (backend/src/models). Antes de cada operación,
+  los servicios llaman a Mascota.verificarAcceso().
+end note
 
 @enduml
